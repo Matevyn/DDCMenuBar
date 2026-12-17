@@ -4,10 +4,10 @@ import PackageDescription
 let package = Package(
     name: "DDCMenuBar",
     platforms: [.macOS(.v13)],
-    products: [
-        .executable(name: "DDCMenuBar", targets: ["DDCMenuBar"]),
-    ],
     targets: [
-        .executableTarget(name: "DDCMenuBar"),
+        .executableTarget(
+            name: "DDCMenuBar",
+            path: "Sources/DDCMenuBar"
+        )
     ]
 )
