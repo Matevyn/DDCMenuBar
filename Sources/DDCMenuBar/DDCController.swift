@@ -332,11 +332,28 @@ final class DDCController: ObservableObject {
     }
 
     func powerOn() {
-        guard isConnected else { return }
         writeToLog("powerOn called")
+        let activeInput = currentInput
         ddcQueue.async { [weak self] in
             guard let self = self else { return }
+            // 1. Standard DDC/CI DPMS Power On (0xD6 = 0x01)
             self.runDDC(arguments: ["vcp", "0xD6", "0x01"], errorLabel: "power on")
+
+            // 2. Wake macOS DisplayPort link by declaring user activity (non-blocking)
+            let caffeinate = Process()
+            caffeinate.executableURL = URL(fileURLWithPath: "/usr/bin/caffeinate")
+            caffeinate.arguments = ["-u", "-t", "1"]
+            try? caffeinate.run()
+
+            // 3. Re-assert power on + active input (fixes Acer/DP monitors that stay in standby on a single 0xD6)
+            Thread.sleep(forTimeInterval: 0.25)
+            self.runDDC(arguments: ["vcp", "0xD6", "0x01"], errorLabel: "power on retry")
+
+            if ["dp1", "dp2", "hdmi1", "hdmi2", "usbc"].contains(activeInput) {
+                Thread.sleep(forTimeInterval: 0.15)
+                self.runDDC(arguments: ["input", activeInput], errorLabel: "wake input")
+            }
+
             self.writeToLog("powerOn command completed")
         }
     }
